@@ -1,0 +1,53 @@
+# Oracleメモ
+
+***
+
+## テスト用のデータを大量に投入するサンプル
+
+```sql
+SET SERVEROUTPUT ON;
+
+DECLARE
+  vDATA_COUNT NUMBER := 162500; -- データ数
+  vDATA_ID CHAR(10);
+  vUSER CHAR(8) := 'TESTUSER';
+  vCOMMIT_UNIT NUMBER := 1000; -- コミット単位
+  vINSERT NUMBER := 1; -- 削除する場合は0
+BEGIN
+  FOR i IN 1..vDATA_COUNT LOOP
+    -- データID
+    vDATA_ID := 'DATA' || LPAD(i, 6, '0');
+
+    -- 削除
+    DELETE FROM SAMPLE_DATA WHERE DATA_ID = vDATA_ID;
+
+    -- 追加
+    IF vINSERT = 1 THEN
+      INSERT INTO SAMPLE_DATA (
+        DATA_ID, MESSAGE, CREATE_USER, CREATE_DT, UPDATE_USER, UPDATE_DT
+      ) VALUES (
+        vDATA_ID, DBMS_RANDOM.STRING('x', 60), vUSER, SYSDATE, vUSER, SYSDATE
+      );
+    END IF;
+
+    -- コミット
+    IF (mod(i, vCOMMIT_UNIT) = 0) THEN
+      COMMIT;
+    END IF;
+  END LOOP;
+  COMMIT;
+EXCEPTION
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE(SQLCODE);
+    DBMS_OUTPUT.PUT_LINE(SQLERRM);
+END;
+/
+```
+
+
+## 実行計画を取得する
+
+```sql
+EXPLAIN PLAN FOR <SQL文>;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY());
+```
